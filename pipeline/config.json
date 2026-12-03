@@ -1,0 +1,44 @@
+{
+  "spec_path": "specs/SPEC.md",
+  "tests_dir": "tests",
+  "src_dir": "src",
+  "test_command": [
+    "python3",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "--junitxml={junit}",
+    "tests"
+  ],
+  "test_timeout_s": 300,
+  "max_attempts": 3,
+  "require_baseline": false,
+  "impact_stage": false,
+  "ignore_globs": [
+    "pipeline/state.json",
+    "pipeline/runs/**",
+    "pipeline/decisions.log",
+    "**/*.pyc",
+    "pipeline/reports/review_packet.md",
+    "pipeline/reports/human_feedback.md"
+  ],
+  "allowed_other_subagents": [
+    "Explore",
+    "Plan"
+  ],
+  "test_author_read_deny": [
+    "src/**"
+  ],
+  "test_author_read_allow": [
+    "docs/**",
+    "**/*.pyi",
+    "**/*.d.ts"
+  ],
+  "architect_stage": false,
+  "architecture_paths": [
+    "docs/architecture.md",
+    "docs/adr/**"
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "agents": {
+    "main": {
+      "write": [
+        "specs/**",
+        "docs/**",
+        "*.md"
+      ]
+    },
+    "impact-analyst": {
+      "stage": "impact",
+      "write": [
+        "pipeline/reports/impact.md"
+      ]
+    },
+    "architect": {
+      "stage": "architect",
+      "write": [
+        "docs/architecture.md",
+        "docs/adr/**",
+        "pipeline/reports/architect.md"
+      ]
+    },
+    "requirements-critic": {
+      "stage": "critic",
+      "write": [
+        "pipeline/reports/critic.md"
+      ]
+    },
+    "test-author": {
+      "stage": "tests",
+      "write": [
+        "tests/**",
+        "pipeline/reports/tests.md"
+      ]
+    },
+    "implementer": {
+      "stage": "implement",
+      "write": [
+        "src/**",
+        "pyproject.toml",
+        "requirements*.txt",
+        "pipeline/reports/implement.md"
+      ]
+    },
+    "reviewer": {
+      "stage": "review",
+      "write": [
+        "pipeline/reports/review.md"
+      ]
+    }
+  },
+  "protected": [
+    ".claude/**",
+    "CLAUDE.md",
+    "pipeline/state.json",
+    "pipeline/roles.json",
+    "pipeline/config.json",
+    "pipeline/known_failures.json",
+    "pipeline/scripts/**",
+    "pipeline/selftest/**",
+    "pipeline/decisions.log",
+    "pipeline/runs/**"
+  ]
+}

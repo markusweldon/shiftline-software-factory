@@ -1,0 +1,54 @@
+{
+  "env": {
+    "CLAUDE_CODE_FORK_SUBAGENT": "0"
+  },
+  "permissions": {
+    "ask": [
+      "Bash(./pipeline/scripts/approve.sh *)"
+    ],
+    "deny": [
+      "Bash(python3 pipeline/scripts/pipeline.py approve *)",
+      "Bash(python3 pipeline/scripts/pipeline.py reject *)",
+      "Bash(python3 pipeline/scripts/pipeline.py reset *)",
+      "Bash(python3 pipeline/scripts/pipeline.py accept-baseline *)",
+      "Bash(PIPELINE_HUMAN_GATE=* *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/role_guard.py"],
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Grep|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/read_guard.py"],
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/gate_guard.py"],
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}
