@@ -1,15 +1,54 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.png">
+    <img alt="Software Factory: specialist agents on a staged line. Scripts decide pass and fail. You open the gates." src="docs/assets/banner-light.png" width="100%">
+  </picture>
+</p>
+
+<p align="center">
+  <img alt="Python 3.9+" src="https://img.shields.io/badge/python-3.9%2B-2b3a4a?style=flat-square">
+  <img alt="Standard library only" src="https://img.shields.io/badge/deps-stdlib%20only-2b3a4a?style=flat-square">
+  <img alt="Claude Code" src="https://img.shields.io/badge/runs%20on-Claude%20Code-ff4f1f?style=flat-square">
+  <img alt="Self-test: 149 checks" src="https://img.shields.io/badge/self--test-149%20checks-ffc21a?style=flat-square&labelColor=15171a">
+  <img alt="Human gates: 2" src="https://img.shields.io/badge/human%20gates-2-ff4f1f?style=flat-square&labelColor=15171a">
+</p>
+
 # Staged agent pipeline: reference setup
 
 A starting point for building software with specialist agents that hand work to each other through files, with scripts deciding pass and fail and the person approving at two gates. It works on a new project and, with the additions described under "Existing projects", on one that already has code.
 
+## See it run
+
+<p align="center">
+  <img alt="A real /pipeline run, sped up: the critic finds 2 HIGH findings, the person revises the spec and rejects gate 1, the critic passes, tests are locked, the implementer is verified by script, a reviewer that forgot its report is retried, and the person approves gate 2." src="docs/assets/demo.gif" width="100%">
+</p>
+
+A real run on a tiny `slugkit` library (5 requirements), recorded in a sandbox with Claude Code 2.1.337 and sped up. Every `STATUS:` line is the script's own output. What happened, unscripted:
+
+| Stage | What the line did |
+|---|---|
+| Critic | Found **2 HIGH findings** in the first spec: processing order and "whitespace" were undefined. |
+| Gate 1 | The person revised the spec, rejected the gate, and the critic re-ran: **0 HIGH**. Approved. |
+| Tests | 17 tests from the spec alone. `read_guard` **blocked** the test author from searching the project root. Red check passed, tests locked. |
+| Implement | The script ran the suite itself: all slice tests pass. |
+| Review | The first reviewer **forgot to write its report**; the script failed the stage and re-ran it. Second pass: `VERDICT: pass`, `BLOCKERS: 0`. |
+| Gate 2 | The person read the packet and approved. Total agent cost about $0.70. |
+
 ## Flow
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/line-dark.png">
+    <img alt="The line: you and Claude write the spec, optional impact and architect stations, a critic, gate 1, a test author, an implementer, a reviewer, gate 2. Below each station, the check pipeline.py runs before the next may start." src="docs/assets/line-light.png" width="100%">
+  </picture>
+</p>
 
 ```
 /baseline <area>  (existing code only, main session)  -> baseline requirements, docs/interfaces.md
 /interview <idea> (main session, with you)            -> specs/SPEC.md + specs/slices/<name>.json + pipeline init
 /pipeline         (orchestrator)
   impact-analyst (optional, read-only)                -> pipeline/reports/impact.md
-  architect (optional, design docs only)             -> docs/architecture.md, docs/adr/*, pipeline/reports/architect.md
+  architect (optional, design docs only)              -> docs/architecture.md, docs/adr/*, pipeline/reports/architect.md
   requirements-critic (fresh context)                 -> pipeline/reports/critic.md
   GATE 1: you approve spec, change surface and design -> approve.sh approve spec_approval
   test-author (tests only, cannot read source)        -> tests locked by hash, red check by script
@@ -21,6 +60,27 @@ A starting point for building software with specialist agents that hand work to 
 Only two things reach you in a normal run: the spec gate and the final gate. Escalations also stop the run: scope violation, test tampering, attempt limit.
 
 ## Structure
+
+Dashed stations run only when switched on in `pipeline/config.json`; with both off, the main session feeds the critic directly. The `/pipeline` orchestrator starts each stage, launches the subagent, and relays the script's status. It never judges quality. After every stage the script compares the files that changed against the role's allowed paths and stops the run on any difference.
+
+| Role | Writes only | Reads | Script check after the stage |
+|---|---|---|---|
+| Main session | `specs/**`, `docs/**`, `*.md` | everything | `init`: spec parses, slice valid, existing tests locked |
+| impact-analyst (optional) | `pipeline/reports/impact.md` | codebase, spec | expected `TOUCH` paths vs allowed paths; warns at gate 1 |
+| architect (optional) | `docs/architecture.md`, `docs/adr/**`, `pipeline/reports/architect.md` | codebase, spec, impact report | ADR sections present, every requirement allocated; open questions block approval |
+| requirements-critic | `pipeline/reports/critic.md` | spec, slice file, design docs | `HIGH_FINDINGS` parsed; spec and design hashed for gate 1 |
+| test-author | `tests/**`, `pipeline/reports/tests.md` | spec, tests, `docs/`; not source | red check (new fail, baseline pass); a changed locked test escalates |
+| implementer | `src/**`, build files, the slice's `allowed_paths`, `pipeline/reports/implement.md` | everything | script runs the suite; failures retry up to the attempt limit, then stop |
+| reviewer | `pipeline/reports/review.md` | everything, plus `git diff` | `VERDICT` and `BLOCKERS` parsed; blockers send work back to the implementer |
+
+Three layers keep the roles apart:
+
+1. **Hooks, before each tool call.** They block writes outside the calling role's paths, reads of source by the test author, and subagent launches out of order. A subagent with Bash can still reach files through the shell, which is why the next layer exists.
+2. **Scripts, after each stage.** `pipeline.py` runs the scope check, the test lock, the red check and the suite, and parses the reports. No agent grades its own work.
+3. **You, at two gates.** `approve.sh` is the only way through either gate. The agents are told never to run it, and permission rules ask or deny.
+
+<details>
+<summary>Mermaid version of this diagram (editable)</summary>
 
 ```mermaid
 flowchart TD
@@ -38,28 +98,35 @@ flowchart TD
   G1 -. "reject" .-> C
   G2 -. "reject, with your note" .-> Im
   classDef opt stroke-dasharray: 5 4
-  classDef gate fill:#DDF0EC,stroke:#0E6B66,color:#17211D
+  classDef gate fill:#FF4F1F,stroke:#FF4F1F,color:#ffffff
+  classDef agent fill:#2B3A4A,stroke:#506276,color:#ffffff
   class I,A opt
+  class C,T,Im,R agent
   class G1,G2 gate
 ```
 
-Dashed stages run only when switched on in `pipeline/config.json`; with both off, the main session feeds the critic directly. The `/pipeline` orchestrator starts each stage, launches the subagent, and relays the script's status. It never judges quality. After every stage the script compares the files that changed against the role's allowed paths and stops the run on any difference.
+</details>
 
-| Role | Writes only | Reads | Script check after the stage |
-|---|---|---|---|
-| Main session | `specs/**`, `docs/**`, `*.md` | everything | `init`: spec parses, slice valid, existing tests locked |
-| impact-analyst (optional) | `pipeline/reports/impact.md` | codebase, spec | expected `TOUCH` paths vs allowed paths; warns at gate 1 |
-| architect (optional) | `docs/architecture.md`, `docs/adr/**`, `pipeline/reports/architect.md` | codebase, spec, impact report | ADR sections present, every requirement allocated; open questions block approval |
-| requirements-critic | `pipeline/reports/critic.md` | spec, slice file, design docs | `HIGH_FINDINGS` parsed; spec and design hashed for gate 1 |
-| test-author | `tests/**`, `pipeline/reports/tests.md` | spec, tests, `docs/`; not source | red check (new fail, baseline pass); a changed locked test escalates |
-| implementer | `src/**`, build files, the slice's `allowed_paths`, `pipeline/reports/implement.md` | everything | script runs the suite; failures retry up to the attempt limit, then stop |
-| reviewer | `pipeline/reports/review.md` | everything, plus `git diff` | `VERDICT` and `BLOCKERS` parsed; blockers send work back to the implementer |
+## Where this sits, and where it could go
 
-Three layers keep the roles apart:
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/ladder-dark.png">
+    <img alt="Autonomy levels 0 to 5, from spicy autocomplete to dark factory. This scaffold covers levels 3 and 4: you approve the spec and the packet." src="docs/assets/ladder-light.png" width="100%">
+  </picture>
+</p>
 
-1. **Hooks, before each tool call.** They block writes outside the calling role's paths, reads of source by the test author, and subagent launches out of order. A subagent with Bash can still reach files through the shell, which is why the next layer exists.
-2. **Scripts, after each stage.** `pipeline.py` runs the scope check, the test lock, the red check and the suite, and parses the reports. No agent grades its own work.
-3. **You, at two gates.** `approve.sh` is the only way through either gate. The agents are told never to run it, and permission rules ask or deny.
+On Dan Shapiro's autonomy ladder (Jan 2026) this is a deliberately **lit** factory: you own the spec and the final packet, agents do everything between. A proposed direction is to keep this line as the high-risk lane and add a router, a dark lane for low-risk work, and one shared verification spine:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/target-dark.png">
+    <img alt="Proposed target: intake feeds a risk router; risky work takes the lit lane with two human gates, safe work takes a dark lane with auto-merge; both pass a verification spine of locked tests, hidden scenarios, a Snyk scan, mutation score and CI before shipping; production signals return to intake." src="docs/assets/target-light.png" width="100%">
+  </picture>
+</p>
+
+> [!NOTE]
+> The target diagram is a proposal, not something this repository does yet. The router, dark lane, hidden scenarios, Snyk scan stage and mutation score are not implemented.
 
 ## Layout
 
@@ -80,6 +147,8 @@ Three layers keep the roles apart:
 | `specs/` | `SPEC.md`, `slices/<name>.json`, `spec-template.md` |
 | `docs/` | `architecture-template.md`; your `architecture.md`, `adr/`, and `interfaces.md` live here |
 | `install.py` | adds the pipeline to an existing project without overwriting it |
+| `docs/assets/` | README banner, diagrams (light and dark) and the demo GIF |
+| `docs/site/` | source of the diagrams (`diagrams.js`), the explainer page, and the scripts that render the PNGs (`assets.html`, `shoot.js`) and the GIF (`term.html`, `render.js`) with Playwright and ffmpeg |
 
 ## Use on a new project
 
@@ -181,7 +250,7 @@ Limits specific to this stage: the script can check that design documents exist 
 
 These came from documentation and could not be run here. Confirm each once:
 
-- The hook input carries `agent_type` equal to the subagent name. If not, subagent writes appear as `main` and are blocked with a message naming the detected role. Adjust the hooks to the field your version provides. For `read_guard.py` the failure is the opposite: the test author would be treated as `main` and not restricted, so test it once (have the test author try to read `src/`).
+- The hook input carries `agent_type` equal to the subagent name. Observed working in Claude Code 2.1.337: in the demo run, `read_guard.py` blocked the test author by role ("searching the project root is not allowed for the test author"). Re-check after a Claude Code upgrade. If not, subagent writes appear as `main` and are blocked with a message naming the detected role. Adjust the hooks to the field your version provides. For `read_guard.py` the failure is the opposite: the test author would be treated as `main` and not restricted, so test it once (have the test author try to read `src/`).
 - The `Agent|Task` matcher and the `subagent_type` input field name for launching subagents.
 - The `Read|Grep|Glob` matcher, and that Grep and Glob pass their directory in an input field named `path`.
 - `onFailure: "block"` requires a recent Claude Code release (the docs cite v2.1.295 or later). Without it, a crashing hook may not block. The hooks already exit 2 on every internal error.

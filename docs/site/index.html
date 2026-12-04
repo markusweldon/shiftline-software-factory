@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Software Factory Explainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical explainer for two colleagues deciding what to build next
+   IDEA a factory floor plan: one hazard-striped conveyor line, steel stations, orange gates you must open yourself
+   PICTURE the assembly line itself, full width under the title, a work token riding the belt
+   COLOUR white floor / graphite ink; hazard yellow line, steel-blue agent stations, signal orange for human gates
+   TYPE Archivo (wide, industrial signage) + JetBrains Mono for script verdicts
+   LAYOUT laptop: title band, line full width, figures row; phone: title, vertical line, figures */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1113);--ink:light-dark(#15171a,#eceef0);--mute:light-dark(#59626e,#9ba4af);--panel:light-dark(#f1f2f4,#1c2026);--rule:light-dark(#dfe2e6,#2a2f36);--steel:light-dark(#2b3a4a,#3a4d62);--steel-edge:light-dark(#506276,#6b8199);--hazard:#ffc21a;--signal:light-dark(#ff4f1f,#ff6a3d);--sans:"Archivo",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 var(--sans);overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.stripe{height:14px;background:repeating-linear-gradient(135deg,var(--hazard) 0 14px,var(--ink) 14px 28px)}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;letter-spacing:-.02em;font-stretch:118%;font-weight:800;margin:0 0 14px;text-wrap:balance;max-width:20ch}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.015em;font-stretch:112%;font-weight:800;margin:0 0 12px;text-wrap:balance}
+h3{font-size:17px;margin:0 0 6px;font-weight:800}
+p{margin:0 0 12px;max-width:68ch}
+a{color:inherit;text-decoration-color:var(--signal);text-decoration-thickness:2px;text-underline-offset:3px}
+.lede{font-size:19px;max-width:62ch}
+.mute{color:var(--mute)}
+.top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px;align-items:end}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px}
+.fg{border-top:3px solid var(--ink);padding-top:8px}
+.fg b{display:block;font-size:clamp(28px,3.4vw,38px);font-stretch:118%;line-height:1;font-weight:800;white-space:nowrap}
+.fg span{font-size:13.5px;color:var(--mute)}
+.fg.sig{border-color:var(--signal)}.fg.sig b{color:var(--signal)}
+.diag{position:relative;margin-top:22px}
+.diag svg{display:block;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13.5px;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-block:1px solid var(--rule);background:var(--bg);font-size:14.5px;font-weight:600}
+nav.scroll a{flex:none;text-decoration:none;padding:8px 12px;border-radius:6px}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--panel);outline:2px solid var(--signal);outline-offset:-2px}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:clamp(20px,4vw,48px);align-items:start}
+.panel{background:var(--panel);border-radius:8px;padding:18px 20px}
+.term{background:#0d1014;border-radius:10px;overflow:hidden;box-shadow:0 1px 0 var(--rule)}
+.term img{display:block;width:100%;height:auto}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.steps li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start}
+.steps code,.mono{font-family:var(--mono);font-size:13.5px}
+.tag{display:inline-block;font-family:var(--mono);font-size:12.5px;font-weight:700;padding:2px 8px;border-radius:4px;background:var(--steel);color:#fff;white-space:nowrap}
+.tag.sig{background:var(--signal)}.tag.hz{background:var(--hazard);color:#15171a}
+.layers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+.layer{border-radius:8px;padding:18px;border:2px solid var(--rule)}
+.layer .n{font-size:13px;font-weight:700;color:var(--mute)}
+.layer.h{border-color:var(--steel-edge)}.layer.s{border-color:var(--ink)}.layer.y{border-color:var(--signal)}
+.layer p{font-size:15px;margin:6px 0 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:700;border-bottom:2px solid var(--ink);padding:8px 10px}
+td{border-bottom:1px solid var(--rule);padding:10px;vertical-align:top}
+td code{font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}
+.sev{font-weight:800;white-space:nowrap}.sev.hi{color:var(--signal)}
+.phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+.ph{border-top:6px solid var(--hazard);background:var(--panel);border-radius:0 0 8px 8px;padding:16px 18px}
+.ph:nth-child(2){border-color:var(--steel-edge)}.ph:nth-child(3){border-color:var(--signal)}
+.ph ul{margin:8px 0 0;padding-left:18px;font-size:15px}
+.ph li{margin-bottom:4px}
+.field{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px 28px;margin-top:16px}
+.field div{border-left:3px solid var(--ink);padding-left:14px}
+.field b{font-size:26px;font-stretch:115%;font-weight:800;display:block;line-height:1.1}
+.field p{font-size:15px;margin:4px 0 0}
+.watch{display:grid;grid-template-columns:repeat(auto-fit,minmax(17em,1fr));gap:10px;margin-top:16px;padding:0;list-style:none}
+.watch a{display:block;height:100%;text-decoration:none;border:1px solid var(--rule);border-radius:8px;padding:14px 16px}
+.watch a:hover,.watch a:focus-visible{border-color:var(--signal);outline:none}
+.watch b{display:block;font-size:15.5px;line-height:1.3}
+.watch span{display:block;font-size:13.5px;color:var(--mute);margin-top:4px}
+.watch em{font-style:normal;font-size:12.5px;font-weight:700;color:var(--signal)}
+footer{font-size:13.5px;color:var(--mute)}
+.scroll{overflow-x:auto}
+@media(max-width:900px){.top,.two{grid-template-columns:minmax(0,1fr)}.layers,.phases{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13.5px}th,td{padding:7px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{border:0;padding:3px 0}.stack td::before{content:attr(data-l);display:block;font-size:12.5px;color:var(--mute);font-weight:700}.lede{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.token animate{display:none}}
+</style>
+</head>
+<body>
+<div class="stripe" aria-hidden="true"></div>
+<header class="band">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Keep Derek's line. Build the factory around it.</h1>
+        <p class="lede">His scaffold already does the hard part well: scripts, not agents, decide pass and fail, and you open two gates yourself. What's missing is everything around that station: intake, risk routing, parallel lanes, a security scan and tamper-proof state.</p>
+      </div>
+      <div class="figs" aria-label="The scaffold in numbers">
+        <div class="fg"><b>6</b><span>agent roles, 2 optional</span></div>
+        <div class="fg sig"><b>2</b><span>human gates</span></div>
+        <div class="fg"><b>3</b><span>enforcement layers</span></div>
+        <div class="fg"><b>149</b><span>self-test checks</span></div>
+      </div>
+    </div>
+    <figure class="diag" style="margin-inline:0">
+      <div id="d-line" data-label="Derek's pipeline: you and Claude write the spec, a critic attacks it, you approve gate 1, a test author writes locked tests, an implementer writes source, a reviewer checks the diff, you approve gate 2. A script checks every stage."></div>
+      <figcaption class="legend">
+        <span><i style="background:var(--steel)"></i>Agent station, fresh context</span>
+        <span><i style="border:2px dashed var(--steel-edge)"></i>Optional station</span>
+        <span><i style="background:var(--signal)"></i>Human gate, only you open it</span>
+        <span><i style="background:repeating-linear-gradient(135deg,var(--hazard) 0 4px,var(--ink) 4px 8px)"></i>The line: a state machine in <code class="mono">pipeline.py</code></span>
+      </figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#demo">Watch it run</a><a href="#ladder">Where it sits</a><a href="#honest">How it stays honest</a><a href="#gaps">What to fix</a><a href="#target">The factory around it</a><a href="#field">State of the field</a><a href="#watch">Watch and read</a>
+</nav>
+
+<section class="band" id="demo">
+  <div class="wrap two">
+    <div>
+      <h2>A real run caught a bad spec before any code existed</h2>
+      <p>The recording replays a real <code class="mono">/pipeline</code> run in a sandbox, sped up. Real Claude Code subagents filled each station, and every STATUS line is the scaffold's own output, copied verbatim. The whole slice cost about $0.70.</p>
+      <ol class="steps">
+        <li><span class="tag">critic</span><span>Found <b>2 HIGH findings</b> in the first spec: processing order and "whitespace" were undefined, so two readers would build different slugs.</span></li>
+        <li><span class="tag sig">gate 1</span><span>The gate won't open while HIGH findings stand unless you pass <code>--accept-findings</code>. The operator rewrote the spec as 5 requirements with worked examples and rejected the gate, which sent it back to the critic. Second pass: 0 HIGH.</span></li>
+        <li><span class="tag">tests</span><span>17 tests written from the spec alone. When the test author tried to search the whole project, <code>read_guard</code> blocked it. The script confirmed the new tests fail first, then locked them by hash.</span></li>
+        <li><span class="tag">implement</span><span>Only the implementer may write <code>src/</code>. The script, not the agent, ran the suite and called it green.</span></li>
+        <li><span class="tag">review</span><span>The first reviewer returned a verdict but never wrote its report, so the script failed the stage and re-ran it. The second wrote <code>VERDICT: pass</code>, and the packet waited at gate 2.</span></li>
+      </ol>
+    </div>
+    <div class="term"><img src="../assets/demo.gif" alt="Terminal recording of the pipeline: status lines for critic, gate 1, tests, implement, review and gate 2" width="1200" height="760"></div>
+  </div>
+</section>
+
+<section class="band" id="ladder" style="background:var(--panel)">
+  <div class="wrap">
+    <h2>It sits at level 3 to 4: a deliberately lit factory</h2>
+    <p>Dan Shapiro's autonomy ladder (January 2026) runs from spicy autocomplete to a dark factory where nobody reads the diff. Derek's line keeps you on the spec and the final packet. The field is converging on choosing a level per lane, not per company.</p>
+    <figure class="diag" style="margin-inline:0"><div id="d-ladder" data-label="Autonomy levels 0 to 5, from spicy autocomplete to dark factory. Derek's scaffold covers levels 3 and 4."></div></figure>
+  </div>
+</section>
+
+<section class="band" id="honest">
+  <div class="wrap">
+    <h2>Three layers keep each agent in its lane</h2>
+    <p>No layer is enough alone, which is why there are three. The README is candid that the first two are friction, not a security boundary.</p>
+    <div class="layers">
+      <div class="layer h"><span class="n">Before each tool call</span><h3>Hooks</h3><p><code class="mono">role_guard</code> blocks writes outside a role's paths. <code class="mono">read_guard</code> keeps the test author out of <code>src/</code>. <code class="mono">gate_guard</code> lets an agent launch only while its stage is running.</p></div>
+      <div class="layer s"><span class="n">After each stage</span><h3>Scripts</h3><p><code class="mono">pipeline.py</code> diffs every file against the role's globs, hash-locks tests, runs the red check and the suite itself, and parses <code class="mono">VERDICT</code> and <code class="mono">HIGH_FINDINGS</code> lines.</p></div>
+      <div class="layer y"><span class="n">At two gates</span><h3>You</h3><p><code class="mono">approve.sh</code> is the only way through. Gate 1 accepts spec, slice and design together, hashed. Gate 2 re-runs the suite and re-checks the lock.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="gaps" style="background:var(--panel)">
+  <div class="wrap">
+    <h2>Four gaps to close before anyone trusts it with real code</h2>
+    <p>Found by reading every file. The first three are easy for an agent with Bash to exploit by accident or on purpose. None are covered by the 149 self-test checks.</p>
+    <div class="scroll">
+    <table class="stack">
+      <thead><tr><th>Gap</th><th>Where</th><th>Why it matters</th><th>Fix</th></tr></thead>
+      <tbody>
+        <tr><td><span class="sev hi">High</span> Gate state isn't diff-checked</td><td><code>pipeline/config.json</code> ignore_globs</td><td><code>state.json</code>, <code>runs/**</code> and <code>decisions.log</code> are excluded from the scope check. A shell write can mark a gate approved or rewrite the snapshot the check compares against.</td><td>Hash or sign state on every write by <code>pipeline.py</code>; refuse to run if it changed.</td></tr>
+        <tr><td><span class="sev hi">High</span> Human gate is an env var</td><td><code>.claude/settings.json</code></td><td>The deny rule matches only commands that start with <code>PIPELINE_HUMAN_GATE=</code>. <code>env</code>, <code>export</code> or a <code>cd</code> first slip past.</td><td>Tie approvals to identity: a PR review, a signed commit or a one-time code.</td></tr>
+        <tr><td><span class="sev hi">High</span> Tests can vanish silently</td><td><code>pipeline/roles.json</code> implementer globs</td><td>The implementer may edit <code>pyproject.toml</code>, so it can deselect existing tests. Scripts flag failing tests, not missing ones.</td><td>Pin the test config and require every locked test id in the results.</td></tr>
+        <tr><td><span class="sev">Low</span> Role detection was unverified</td><td>README, "Unverified"</td><td>The hooks rely on an <code>agent_type</code> field. In the demo, <code>read_guard</code> blocked the test author by role, so in Claude Code 2.1.337 the hooks fire and see it.</td><td>Keep a smoke test in the self-test so a CLI change is caught.</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="target">
+  <div class="wrap">
+    <h2>The target: route by risk, verify everything the same way</h2>
+    <p>Derek's line becomes the lit lane. A trimmed copy runs dark for low-risk, reversible work. Both lanes feed one verification spine, and nothing ships on an agent's opinion.</p>
+    <figure class="diag" style="margin-inline:0"><div id="d-target" data-label="Target factory: intake feeds a risk router; risky work takes the lit lane with two human gates, safe work takes the dark lane with auto-merge; both pass a verification spine of locked tests, hidden scenarios, Snyk scan, mutation score and CI before shipping; production signals return to intake."></div></figure>
+    <div class="phases">
+      <div class="ph"><h3>Phase 1: harden the line</h3><ul><li>Tamper-evident state and runs</li><li>Locked test ids must all report</li><li>Snyk Code and Open Source scan as a script-decided stage</li><li>Per-run token and cost log</li></ul></div>
+      <div class="ph"><h3>Phase 2: make it a team tool</h3><ul><li>Approvals as PR reviews</li><li>CI re-runs the verify and lock checks</li><li>Hidden scenario tests outside the repo</li><li>Mutation score in the packet</li></ul></div>
+      <div class="ph"><h3>Phase 3: open a dark lane</h3><ul><li>Intake from issues and Snyk findings</li><li>Risk router with an audit trail</li><li>Auto-merge only when the spine passes</li><li>Failures feed new intake</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="field" style="background:var(--panel)">
+  <div class="wrap">
+    <h2>Late 2026: generation is cheap, verification is the limit</h2>
+    <p>Most figures below are vendor or self-reported. Treat them as direction, not proof.</p>
+    <div class="field">
+      <div><b>70%+</b><p>of Uber's PRs come from agents, per its World's Fair 2026 talk.</p></div>
+      <div><b>~95%</b><p>of Tessl's factory code has never had a human review (podcast #116).</p></div>
+      <div><b>+441%</b><p>median review time, from Faros data Addy Osmani cites. Review is the bottleneck.</p></div>
+      <div><b>5.6%</b><p>or more of issues marked "fixed" were fixed wrongly in the Instant Software Factories study.</p></div>
+      <div><b>~1000x</b><p>tokens for agentic coding versus code chat, with up to 30x run-to-run variance.</p></div>
+      <div><b>return true</b><p>is how StrongDM's agents once passed tests, which is why it hides its scenarios.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="watch">
+  <div class="wrap">
+    <h2>Watch and read</h2>
+    <p>YouTube links were checked against YouTube's own records in December 2026.</p>
+    <ul class="watch" id="watch-list"></ul>
+  </div>
+</section>
+
+<footer class="band" style="padding-top:0">
+  <div class="wrap">
+    <p>Audit of <a href="https://github.com/DericAtSnyk/agentic-scaffold">DericAtSnyk/agentic-scaffold</a> at its initial commit (Dec 3, 2026), read in full from the fork markusweldon/software-factory. Demo recorded in a sandbox copy with Claude Code 2.1.337.</p>
+  </div>
+</footer>
+<div class="stripe" aria-hidden="true"></div>
+
+<script src="diagrams.js"></script>
+<script>
+{
+  const W = [
+    ['video', "Building Blocks for Uber's Software Factory", 'Uday Kiran Medisetty and Adam Huda. The best enterprise reference build.', 'https://www.youtube.com/watch?v=17-YSUHo6Lk'],
+    ['video', "Factory's Matan Grinberg: the coming dark factory", 'Sequoia Training Data. The bull case.', 'https://www.youtube.com/watch?v=ZesOukBjPmI'],
+    ['video', 'State of Software Factories // Slop Bench', 'Dex Horthy. The skeptic: someone still has to read it.', 'https://www.youtube.com/watch?v=ix1qQK1IvmA'],
+    ['video', 'Justin McCarthy: Software Factories', 'StrongDM CTO on hidden scenarios and digital twins.', 'https://www.youtube.com/watch?v=XBdWau6OQQ0'],
+    ['video', "Don't Review the Code, Verify It", 'McCarthy with James Cham.', 'https://www.youtube.com/watch?v=gcZ4aXwMK60'],
+    ['video', 'WTF is a Software Factory?', 'Syntax with Adam Jacob. The friendliest introduction.', 'https://www.youtube.com/watch?v=aYz9G3__Z4g'],
+    ['video', "Coding Agents Don't Scale Themselves", 'Patrick Debois, Tessl.', 'https://www.youtube.com/watch?v=zCJtYuqwm7E'],
+    ['video', 'Everything We Got Wrong About Research-Plan-Implement', 'Dex Horthy, AAIF Live.', 'https://www.youtube.com/watch?v=YwZR6tc7qYg'],
+    ['read', 'Software Factories, Light and Dark', 'Addy Osmani. The best diagrams, including the verification funnel.', 'https://addyosmani.com/blog/software-factories/'],
+    ['read', 'StrongDM Software Factory', 'Hidden scenarios, satisfaction scores, digital twin universe.', 'https://factory.strongdm.ai/'],
+    ['read', 'The five levels', "Simon Willison's summary of Shapiro's ladder.", 'https://simonwillison.net/2026/Jan/28/the-five-levels/'],
+    ['read', 'Spec-driven development tools', 'Birgitta Böckeler compares Kiro, Spec Kit and Tessl.', 'https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html'],
+    ['paper', 'Beyond the Agent Harness', 'Boundary criteria for factory orchestration. Preprint.', 'https://arxiv.org/abs/2611.06946'],
+    ['paper', 'Instant Software Factories', 'An agent swarm from one bootstrap prompt. Preprint.', 'https://arxiv.org/abs/2610.36254']
+  ];
+  const e = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  document.getElementById('watch-list').innerHTML = W.map(w => `<li><a href="${e(w[3])}"><em>${e(w[0])}</em><b>${e(w[1])}</b><span>${e(w[2])}</span></a></li>`).join('');
+  [['d-line', 'line'], ['d-ladder', 'ladder'], ['d-target', 'target']].forEach(([id, n]) => { const el = document.getElementById(id); if (el && window.mountDiagram) window.mountDiagram(el, n); });
+}
+</script>
+</body>
+</html>

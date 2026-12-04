@@ -1,0 +1,27 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#15171a;--mute:#59626e;--panel:#f1f2f4;--steel:#2b3a4a;--steel-edge:#506276;--hazard:#ffc21a;--signal:#ff4f1f;--sans:"Archivo",sans-serif;--mono:"JetBrains Mono",monospace}
+.dark{--bg:#0d1117;--ink:#e6edf3;--mute:#9ba4af;--panel:#1c2026;--steel:#3a4d62;--steel-edge:#6b8199;--signal:#ff6a3d}
+body{margin:0;font-family:var(--sans)}
+.box{width:1240px;padding:28px 30px;background:var(--bg);color:var(--ink)}
+.box svg{display:block;width:100%;height:auto}
+.banner{width:1280px;height:300px;padding:0;position:relative;overflow:hidden;display:grid;grid-template-columns:1.1fr 1fr;align-items:center}
+.banner .st{position:absolute;left:0;right:0;height:16px;background:repeating-linear-gradient(135deg,var(--hazard) 0 16px,var(--ink) 16px 32px)}
+.banner .st.t{top:0}.banner .st.b{bottom:0}
+.banner h1{margin:0;font-size:68px;line-height:.98;letter-spacing:-.025em;font-stretch:122%;font-weight:800}
+.banner p{margin:16px 0 0;font-size:20px;line-height:1.35;color:var(--mute);max-width:30ch}
+.banner .l{padding-left:56px}
+.banner .r{height:100%;position:relative}
+</style></head><body>
+<script src="diagrams.js"></script>
+<script>
+const mk=(cls,name,W)=>{const d=document.createElement('div');d.className='box '+cls;d.id=name+'-'+(cls||'light');document.body.appendChild(d);const g=FactoryDiagrams[name](W-60,name+cls);d.innerHTML=`<svg viewBox="0 0 ${g.W} ${g.H}" font-family="Archivo, sans-serif">${g.svg}</svg>`;};
+for(const c of ['', 'dark']){mk(c,'line',1240);mk(c,'target',1240);mk(c,'ladder',1240);
+ const b=document.createElement('div');b.className='box banner '+c;b.id='banner-'+(c||'light');
+ // a mini conveyor: stations on a hazard belt, two orange gates
+ const st=[['s',''],['s',''],['g',''],['s',''],['s',''],['s',''],['g','']];
+ let svg='',x=20;for(const [k] of st){svg+=k==='g'?`<path d="M${x+26} 86l26 26l-26 26l-26-26z" fill="var(--signal)"/>`:`<rect x="${x}" y="88" width="52" height="48" rx="6" fill="var(--steel)" stroke="var(--steel-edge)" stroke-width="2"/><rect x="${x}" y="88" width="52" height="20" rx="6" fill="#fff" opacity=".08"/>`;x+=74;}
+ b.innerHTML=`<div class="st t"></div><div class="l"><h1>Software<br>Factory</h1><p>Specialist agents on a staged line. Scripts decide pass and fail. You open the gates.</p></div><div class="r"><svg viewBox="0 0 560 224" style="position:absolute;inset:0;width:100%;height:100%"><defs><pattern id="hz${c}" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="16" height="16" fill="var(--hazard)"/><rect width="8" height="16" fill="var(--ink)"/></pattern></defs><rect x="0" y="148" width="560" height="12" fill="url(#hz${c})"/>${svg}<circle cx="190" cy="154" r="9" fill="var(--signal)" stroke="var(--bg)" stroke-width="3"/></svg></div><div class="st b"></div>`;
+ document.body.appendChild(b);}
+</script></body></html>
