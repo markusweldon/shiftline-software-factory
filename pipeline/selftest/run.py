@@ -612,6 +612,90 @@ def t_architect_stage():
     check("approval works after the critic re-reviews", r.pl("approve", "spec_approval", "--note", "ok", human=True)[0] == 0)
 
 
+
+# ------------------------------------------------------------------ security scan stage
+FAKE_SCAN = r"""import json, sys
+out, mode = sys.argv[1], sys.argv[2]
+if mode == "crash":
+    print("auth failed: run snyk auth"); sys.exit(2)
+if mode == "nosarif":
+    sys.exit(0)
+if mode == "unsupported":
+    sys.exit(3)
+where, score = {"clean": (None, 0), "high_src": ("src/slug.py", "8.1"), "high_other": ("vendor/old.py", "8.1"),
+                "low_src": ("src/slug.py", "3.1"), "level_only": ("src/slug.py", None)}[mode]
+results, rules = [], []
+if where:
+    rule = {"id": "python/Sqli"}
+    if score:
+        rule["properties"] = {"security-severity": score}
+    rules.append(rule)
+    results.append({"ruleId": "python/Sqli", "level": "error", "message": {"text": "Unsanitized input flows into a SQL query"},
+                    "locations": [{"physicalLocation": {"artifactLocation": {"uri": where}, "region": {"startLine": 1}}}]})
+json.dump({"version": "2.1.0", "runs": [{"tool": {"driver": {"name": "fake", "rules": rules}}, "results": results}]}, open(out, "w"))
+sys.exit(1 if results else 0)
+"""
+
+
+def scan_project(mode, oss_mode="clean"):
+    p = Proj()
+    p.w("tools/fake_scan.py", FAKE_SCAN)
+    p.w("vendor/old.py", "x = 1\n")
+    p.cfgset(scan_stage=True, scan_fail_on="high", scan_tools=[
+        {"name": "fake-code", "cmd": ["python3", "tools/fake_scan.py", "{sarif}", mode], "scope": "changed", "ok_exit": [0, 1], "skip_exit": [3]},
+        {"name": "fake-oss", "cmd": ["python3", "tools/fake_scan.py", "{sarif}", oss_mode], "scope": "manifests", "manifests": ["requirements*.txt"],
+         "ok_exit": [0, 1], "skip_exit": [3]}])
+    p.to_impl_started()
+    p.w("src/slug.py", GOOD_IMPL)
+    p.w("pipeline/reports/implement.md", "i")
+    return p
+
+
+def t_scan_stage():
+    p = scan_project("clean")
+    rc, o = p.pl("finish", "implement")
+    check("scan: clean scan lets implement pass", rc == 0 and "Security scan: no findings at or above high in fake-code" in o, o)
+    scan = json.loads((p.d / "pipeline/runs/scan.json").read_text())
+    check("scan: manifest-scoped tool skipped when no manifest changed", [t["status"] for t in scan["tools"]] == ["ran", "skipped"], scan)
+    p.pl("start", "review")
+    p.w("pipeline/reports/review.md", REVIEW_OK)
+    p.pl("finish", "review")
+    packet = (p.d / "pipeline/reports/review_packet.md").read_text()
+    check("scan: packet has a security scan section", "## Security scan" in packet and "fake-code: 0 finding(s)" in packet, packet[-800:])
+
+    p = scan_project("high_src")
+    rc, o = p.pl("finish", "implement")
+    check("scan: high finding in a changed file sends work back (exit 1)", rc == 1 and "python/Sqli at src/slug.py:1" in o, o)
+    check("scan: implement returns to pending", p.state()["stages"]["implement"]["status"] == "pending")
+
+    p = scan_project("high_other")
+    rc, o = p.pl("finish", "implement")
+    check("scan: finding in a file the slice did not touch is ignored", rc == 0, o)
+
+    p = scan_project("low_src")
+    rc, o = p.pl("finish", "implement")
+    scan = json.loads((p.d / "pipeline/runs/scan.json").read_text())
+    check("scan: low finding below the threshold passes and is counted", rc == 0 and scan["tools"][0]["below_threshold"] == 1, o)
+
+    p = scan_project("level_only")
+    rc, o = p.pl("finish", "implement")
+    check("scan: SARIF level error without a score counts as high", rc == 1 and "high python/Sqli" in o, o)
+
+    for mode, label in (("crash", "scanner error"), ("nosarif", "missing SARIF")):
+        p = scan_project(mode)
+        rc, o = p.pl("finish", "implement")
+        check("scan: %s escalates instead of passing (exit 3)" % label, rc == 3 and "SCAN ERROR" in o, o)
+
+    p = scan_project("unsupported")
+    rc, o = p.pl("finish", "implement")
+    check("scan: no supported project is recorded as skipped", rc == 0 and "every scanner skipped" in o, o)
+
+    p = Proj()
+    p.cfgset(scan_stage=True, scan_tools=[{"name": "nope", "cmd": ["definitely-not-a-scanner-xyz"], "scope": "changed"}])
+    rc, o = p.pl("init", "--slice", "S01")
+    check("scan: init refuses when the scanner is not installed", rc == 1 and "definitely-not-a-scanner-xyz" in o, o)
+
+
 # ------------------------------------------------------------------ installer
 def t_install():
     inst = SRC_ROOT / "install.py"
@@ -653,9 +737,14 @@ def t_install():
 
 
 if __name__ == "__main__":
-    for f in (t_happy_path_and_hooks, t_critic_high, t_scope_violation, t_vacuous_and_missing, t_tamper, t_retry_limit,
-              t_review_fail_loops_back, t_spec_format, t_brownfield, t_unknown_failure_blocks, t_implement_scope_in_brownfield,
-              t_amend, t_slice_validation, t_slice_edit_blocks_approval, t_read_guard, t_impact_stage, t_architect_stage, t_git_mode, t_install):
+    ALL = (t_happy_path_and_hooks, t_critic_high, t_scope_violation, t_vacuous_and_missing, t_tamper, t_retry_limit,
+           t_review_fail_loops_back, t_spec_format, t_brownfield, t_unknown_failure_blocks, t_implement_scope_in_brownfield,
+           t_amend, t_slice_validation, t_slice_edit_blocks_approval, t_read_guard, t_impact_stage, t_architect_stage, t_scan_stage,
+           t_git_mode, t_install)
+    only = set(sys.argv[1:])
+    for f in ALL:
+        if only and f.__name__ not in only:
+            continue
         print("--", f.__name__)
         f()
     print("\n%d/%d checks passed" % (sum(results), len(results)))

@@ -37,8 +37,63 @@
     "**/*.d.ts"
   ],
   "architect_stage": false,
+  "scan_stage": false,
   "architecture_paths": [
     "docs/architecture.md",
     "docs/adr/**"
+  ],
+  "scan_fail_on": "high",
+  "scan_timeout_s": 900,
+  "scan_tools": [
+    {
+      "name": "snyk-code",
+      "cmd": [
+        "snyk",
+        "code",
+        "test",
+        "--sarif-file-output={sarif}"
+      ],
+      "scope": "changed",
+      "ok_exit": [
+        0,
+        1
+      ],
+      "skip_exit": [
+        3
+      ]
+    },
+    {
+      "name": "snyk-open-source",
+      "cmd": [
+        "snyk",
+        "test",
+        "--sarif-file-output={sarif}"
+      ],
+      "scope": "manifests",
+      "ok_exit": [
+        0,
+        1
+      ],
+      "skip_exit": [
+        3
+      ],
+      "manifests": [
+        "requirements*.txt",
+        "pyproject.toml",
+        "poetry.lock",
+        "Pipfile.lock",
+        "package.json",
+        "package-lock.json",
+        "yarn.lock",
+        "pnpm-lock.yaml",
+        "go.mod",
+        "go.sum",
+        "pom.xml",
+        "build.gradle",
+        "build.gradle.kts",
+        "Gemfile.lock",
+        "Cargo.lock"
+      ]
+    }
   ]
 }

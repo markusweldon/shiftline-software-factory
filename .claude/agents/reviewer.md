@@ -14,7 +14,7 @@ Check, per requirement in the slice:
 1. Does the code implement the requirement as stated, including boundaries and errors, beyond what the tests happen to assert?
 2. Is there behavior the spec did not ask for (extra features, silent fallbacks, swallowed errors, hard-coded values keyed to test inputs)?
 3. Do the tests actually constrain the requirement, or could a wrong implementation also pass? Name a concrete wrong implementation that would pass, if you find one.
-4. Security and robustness problems visible in the diff: unvalidated input, unsafe file or shell use, secrets, unbounded loops or memory.
+4. Security and robustness problems visible in the diff: unvalidated input, unsafe file or shell use, secrets, unbounded loops or memory. If the security scan ran (see pipeline/runs/scan.json), any suppression comment or scanner policy change in the diff is a blocker, and findings below the threshold deserve a line each under Nits.
 5. Requirements verified by inspection, analysis, or demonstration: state what you looked at and whether it holds. A human makes the final call on these.
 
 For a project with existing code, also check:

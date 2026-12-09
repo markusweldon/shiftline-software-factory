@@ -99,6 +99,10 @@ def cmd_init(a):
     spec = spec_or_die()
     if cfg().get("require_baseline") and not KNOWN_FAILURES.exists():
         out("STATUS: REFUSED require_baseline is on and no baseline is accepted. Run 'pipeline.py baseline', review it, then the person runs approve.sh accept-baseline.", 1)
+    if cfg().get("scan_stage"):
+        missing = scan_tools_missing()
+        if missing:
+            out("STATUS: REFUSED scan_stage is on but these scanners are not on PATH: %s. Install and authenticate them (for Snyk: npm i -g snyk, then snyk auth or SNYK_TOKEN), or set scan_stage to false." % ", ".join(missing), 1)
     meta = slice_or_die(a.slice, spec)
     if a.reqs:
         reqs = sorted(norm_id(x) for x in a.reqs.split(","))
@@ -219,6 +223,8 @@ def cmd_start(a):
             extra += " Also read pipeline/reports/review.md (reviewer findings from the last attempt)."
         if sm.get("allowed_paths"):
             extra += " Extra paths you may write for this slice: %s." % ", ".join(sm["allowed_paths"])
+        if cfg().get("scan_stage"):
+            extra += " After the tests pass the script runs a security scan; findings at or above %s in files you change send the work back to you." % cfg().get("scan_fail_on", "high")
     if st == "tests":
         if sm.get("amend_tests"):
             extra += " Existing locked tests you may amend: %s." % ", ".join(sm["amend_tests"])
@@ -422,6 +428,16 @@ def f_implement(s, spec, x):
             issues.append("%s: not passing: %s" % (r, ", ".join(v["not_passing"])))
     issues += suite_problems(rc, cases, tail)
     save_json(RUNS / "verify.json", {"exit": rc, "results": res, "at": now()})
+    scanned = ""
+    if not issues and cfg().get("scan_stage"):
+        added, modified, _ = diff(load_json(RUNS / "slice_base.json", {}), snapshot())
+        problems, errors, rep = run_scans(added + modified)
+        if errors:
+            escalate(s, "implement", "SCAN ERROR: the security scan could not run, so nothing was verified: %s." % "; ".join(errors)[:600])
+        if problems:
+            issues += ["security scan (fail_on %s, files changed in this slice): %s" % (rep["fail_on"], p_) for p_ in problems]
+        ran = [t["name"] for t in rep["tools"] if t.get("status") == "ran"]
+        scanned = " Security scan: %s." % ("no findings at or above %s in %s" % (rep["fail_on"], ", ".join(ran)) if ran else "every scanner skipped (see the packet)")
     if issues:
         if x["attempts"] >= cfg()["max_attempts"]:
             escalate(s, "implement", "attempt limit reached with failing tests: %s." % "; ".join(issues)[:400])
@@ -429,7 +445,7 @@ def f_implement(s, spec, x):
     x["status"] = "done"
     log(s, "implement verified")
     save_state(s)
-    out("STATUS: OK implement verified by script: all slice tests pass, no unexpected failures in the suite. Next: start review")
+    out("STATUS: OK implement verified by script: all slice tests pass, no unexpected failures in the suite.%s Next: start review" % scanned)
 
 
 def f_review(s, spec, x):
@@ -479,6 +495,16 @@ def build_packet(s, spec):
         L += ["", "## Architecture", "",
               "Design documents changed in this slice: " + (", ".join(arch_changed) or "none"),
               "Open design questions accepted at the spec gate: %d" % s["stages"].get("architect", {}).get("open_questions", 0)]
+    if cfg().get("scan_stage"):
+        scan = load_json(RUNS / "scan.json", {})
+        L += ["", "## Security scan", "", "Run by the script after the suite passed. Blocks at severity %s or above." % scan.get("fail_on", cfg().get("scan_fail_on", "high")), ""]
+        for t in scan.get("tools", []):
+            if t.get("status") == "ran":
+                L.append("- %s: %d finding(s) in scope, %d below the threshold, %d blocking" % (t["name"], t.get("findings", 0), t.get("below_threshold", 0), len(t.get("blocking", []))))
+            else:
+                L.append("- %s: %s (%s)" % (t["name"], t.get("status", "not run"), t.get("reason", "")))
+        if not scan:
+            L.append("- no scan record found")
     L += ["", "## Files changed since slice start", "",
           "Added: " + (", ".join(added) or "none"), "", "Modified: " + (", ".join(modified) or "none"), "", "Deleted: " + (", ".join(deleted) or "none"), ""]
     if s.get("base_commit"):

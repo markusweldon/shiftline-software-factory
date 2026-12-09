@@ -344,6 +344,119 @@ def suite_problems(rc, cases, tail=""):
     return []
 
 
+# ---------- security scan ----------
+SEV_RANK = {"low": 1, "medium": 2, "high": 3, "critical": 4}
+LEVEL_SEV = {"error": "high", "warning": "medium", "note": "low", "none": "low"}
+
+
+def _severity(result, rule):
+    """Severity from the CVSS-style security-severity property when present (Snyk sets it), else the SARIF level."""
+    for props in (rule.get("properties") or {}, result.get("properties") or {}):
+        ss = props.get("security-severity")
+        try:
+            v = float(ss)
+        except (TypeError, ValueError):
+            continue
+        return "critical" if v >= 9 else "high" if v >= 7 else "medium" if v >= 4 else "low"
+    level = result.get("level") or (rule.get("defaultConfiguration") or {}).get("level") or "warning"
+    return LEVEL_SEV.get(level, "medium")
+
+
+def _uri_rel(uri):
+    u = uri[7:] if uri.startswith("file://") else uri
+    r = rel(u) if u else None
+    return r if r is not None else u
+
+
+def sarif_findings(path):
+    """Flatten a SARIF 2.1 file into findings: rule, severity, file, line, files, message."""
+    data = json.loads(Path(path).read_text())
+    out = []
+    for run in data.get("runs", []) or []:
+        rules = {r.get("id"): r for r in ((run.get("tool") or {}).get("driver") or {}).get("rules", []) or []}
+        for res in run.get("results", []) or []:
+            rid = res.get("ruleId", "")
+            locs = []
+            for loc in res.get("locations", []) or []:
+                pl = loc.get("physicalLocation") or {}
+                locs.append((_uri_rel((pl.get("artifactLocation") or {}).get("uri", "")), (pl.get("region") or {}).get("startLine")))
+            out.append({"rule": rid, "severity": _severity(res, rules.get(rid, {})), "file": locs[0][0] if locs else "",
+                        "line": locs[0][1] if locs else None, "files": [x[0] for x in locs],
+                        "message": ((res.get("message") or {}).get("text") or "")[:200]})
+    return out
+
+
+def scan_tools_missing():
+    """Scanner executables named in scan_tools that are not on PATH."""
+    return sorted({t["cmd"][0] for t in cfg().get("scan_tools", []) if t.get("cmd") and not shutil.which(t["cmd"][0])})
+
+
+def run_scans(changed):
+    """Run every configured scanner. Returns (blocking problems, scanner errors, report).
+
+    scope "changed": only findings located in files this slice added or modified count.
+    scope "manifests": the tool runs only when the slice changed a dependency manifest, and then every finding counts.
+    A finding blocks when its severity is at or above scan_fail_on. A scanner that cannot run is an error, never a pass.
+    """
+    c = cfg()
+    fail_on = c.get("scan_fail_on", "high")
+    thr = SEV_RANK.get(fail_on, 3)
+    changed = set(changed)
+    report = {"fail_on": fail_on, "at": now(), "tools": []}
+    problems, errors = [], []
+    for t in c.get("scan_tools", []):
+        name = t.get("name") or t["cmd"][0]
+        entry = {"name": name, "scope": t.get("scope", "changed")}
+        report["tools"].append(entry)
+        if entry["scope"] == "manifests":
+            pats = t.get("manifests", [])
+            touched = sorted(f for f in changed if matches(f, pats) or matches(Path(f).name, pats))
+            if not touched:
+                entry.update(status="skipped", reason="no dependency manifest changed in this slice")
+                continue
+            entry["manifests_changed"] = touched
+        elif not changed:
+            entry.update(status="skipped", reason="no files changed in this slice")
+            continue
+        sarif = RUNS / ("scan-%s.sarif" % re.sub(r"[^A-Za-z0-9_.-]", "_", name))
+        RUNS.mkdir(parents=True, exist_ok=True)
+        if sarif.exists():
+            sarif.unlink()
+        cmd = [a.format(sarif=str(sarif)) for a in t["cmd"]]
+        try:
+            r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=c.get("scan_timeout_s", 900))
+        except subprocess.TimeoutExpired:
+            errors.append("%s timed out" % name)
+            entry["status"] = "error"
+            continue
+        except FileNotFoundError as e:
+            errors.append("%s could not start: %s" % (name, e))
+            entry["status"] = "error"
+            continue
+        entry["exit"] = r.returncode
+        if r.returncode in t.get("skip_exit", [3]):
+            entry.update(status="skipped", reason="scanner found no supported project (exit %d)" % r.returncode)
+            continue
+        if r.returncode not in t.get("ok_exit", [0, 1]) or not sarif.exists():
+            errors.append("%s failed (exit %d%s). Tail: %s" % (name, r.returncode, ", no SARIF written" if not sarif.exists() else "",
+                                                              (r.stdout + r.stderr)[-600:].strip()))
+            entry["status"] = "error"
+            continue
+        try:
+            found = sarif_findings(sarif)
+        except (ValueError, OSError) as e:
+            errors.append("%s wrote unreadable SARIF: %s" % (name, e))
+            entry["status"] = "error"
+            continue
+        if entry["scope"] == "changed":
+            found = [f for f in found if changed & set(f["files"])]
+        blocking = [f for f in found if SEV_RANK.get(f["severity"], 2) >= thr]
+        entry.update(status="ran", findings=len(found), blocking=blocking[:50], below_threshold=len(found) - len(blocking))
+        problems += ["%s: %s %s at %s:%s: %s" % (name, f["severity"], f["rule"], f["file"], f["line"], f["message"]) for f in blocking[:10]]
+    save_json(RUNS / "scan.json", report)
+    return problems, errors, report
+
+
 def now():
     return time.time()
 
