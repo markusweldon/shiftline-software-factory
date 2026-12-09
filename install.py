@@ -7,7 +7,7 @@ Usage: python3 install.py /path/to/project [--dry-run]
 - Merges .claude/settings.json (env, permissions, hooks) instead of replacing it. A .bak copy is written.
 - Appends the pipeline rules to CLAUDE.md between markers (idempotent).
 - Appends missing lines to .gitignore.
-- Copies this README as pipeline/README.md so the project's own README stays untouched.
+- Copies docs/REFERENCE.md (text only, no images) as pipeline/README.md so the project's own README stays untouched.
 Run it twice safely.
 """
 import json
@@ -86,7 +86,7 @@ def main():
         if not dry:
             (tgt / d).mkdir(parents=True, exist_ok=True)
     if not (tgt / "pipeline/README.md").exists() and not dry:
-        shutil.copy2(HERE / "README.md", tgt / "pipeline/README.md")
+        shutil.copy2(HERE / "docs/REFERENCE.md", tgt / "pipeline/README.md")
     res = merge_settings(tgt / ".claude/settings.json", json.loads((HERE / ".claude/settings.json").read_text()), dry)
     claude = tgt / "CLAUDE.md"
     body = (HERE / "CLAUDE.md").read_text().split("\n", 1)[1].strip()

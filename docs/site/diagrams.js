@@ -95,16 +95,16 @@
     if (narrow) {
       const rowH = 64;
       LEVELS.forEach((L, i) => {
-        const y = 14 + i * rowH, bw = 40 + i * ((W - 2 * m - 60) / (n - 1)) * .5;
+        const y = 34 + i * rowH, bw = 40 + i * ((W - 2 * m - 60) / (n - 1)) * .38;
         const dark = i / (n - 1);
         s += `<rect x="${m}" y="${y}" width="${bw}" height="${rowH - 12}" rx="4" fill="currentColor" opacity="${.12 + dark * .8}"/>`;
         s += T(m + 14, y + 33, L[0], { a: 'start', w: 800, size: 18, fill: dark > .5 ? C.paper : 'currentColor' });
         s += T(m + bw + 12, y + 22, L[1], { a: 'start', w: 700, size: 14 });
         s += T(m + bw + 12, y + 40, L[2], { a: 'start', size: 12.5, fill: C.mute });
       });
-      s += `<rect x="${W - m - 6}" y="${14 + 3 * rowH}" width="6" height="${rowH * 2 - 12}" fill="${C.signal}"/>`;
-      s += T(W - m - 14, 14 + 3 * rowH - 6, "Derek's scaffold", { a: 'end', size: 12.5, w: 800, fill: C.signal });
-      return { svg: s, H: 14 + n * rowH + 10, W };
+      s += `<rect x="2" y="${34 + 3 * rowH}" width="6" height="${rowH * 2 - 12}" fill="${C.signal}"/>`;
+      s += T(m, 18, "Derek's scaffold: levels 3 and 4", { a: 'start', size: 12.5, w: 800, fill: C.signal });
+      return { svg: s, H: 34 + n * rowH + 10, W };
     }
     const base = H - 70, stepW = (W - 2 * m) / n, stepH = (base - 50) / n;
     LEVELS.forEach((L, i) => {
@@ -188,7 +188,101 @@
     return { svg: s, H: y, W };
   }
 
-  window.FactoryDiagrams = { line, ladder, target };
+  /* Three enforcement layers along one slice's timeline */
+  function layers(W, id = 'ly') {
+    const narrow = W < 760, m = 16, lab = narrow ? 18 : 190, x0 = m + lab, x1 = W - m - (narrow ? 10 : 0);
+    const bands = [
+      { t: 'Hooks', s: 'before every tool call', c: C.steelEdge },
+      { t: 'Scripts', s: 'after every stage', c: 'currentColor' },
+      { t: 'You', s: 'at two gates', c: C.signal }
+    ];
+    const bh = narrow ? 112 : 96, gap = 14, top = 34;
+    let s = defs(id);
+    s += `<line x1="${x0}" y1="${top - 14}" x2="${x1 - 4}" y2="${top - 14}" stroke="currentColor" stroke-width="1.5" marker-end="url(#${id}-a)"/>`;
+    s += T(x0, top - 22, 'one slice, start to ship', { a: 'start', size: 12.5, w: 700, fill: C.mute });
+    const stages = ['critic', 'tests', 'implement', 'review'];
+    const span = (x1 - x0) / 6;
+    const sx = i => x0 + span * (i < 1 ? i + .5 : i + 1.5);
+    bands.forEach((b, i) => {
+      const y = top + i * (bh + gap);
+      s += `<rect x="${m}" y="${y}" width="${W - 2 * m}" height="${bh}" rx="8" fill="${C.panel}"/>`;
+      s += `<rect x="${m}" y="${y}" width="6" height="${bh}" rx="3" fill="${b.c}"/>`;
+      if (narrow) { s += T(m + 18, y + 22, b.t + ', ' + b.s, { a: 'start', size: 13.5, w: 800 }); }
+      else { s += T(m + 22, y + bh / 2 - 2, b.t, { a: 'start', size: 17, w: 800 }) + T(m + 22, y + bh / 2 + 18, b.s, { a: 'start', size: 13, fill: C.mute }); }
+      const cy = y + (narrow ? 66 : bh / 2);
+      if (i === 0) {
+        const calls = ['Read', 'Write', 'Agent', 'Read', 'Edit', 'Write', 'Read', 'Agent', 'Write', 'Read', 'Grep', 'Write'];
+        const n = narrow ? 5 : calls.length, cw = (x1 - x0 - 10) / n;
+        for (let k = 0; k < n; k++) {
+          const cx = x0 + k * cw + cw / 2, blocked = k === (narrow ? 3 : 6);
+          s += `<rect x="${cx - cw / 2 + 4}" y="${cy - 16}" width="${cw - 8}" height="32" rx="5" fill="${blocked ? C.signal : C.steel}"/>`;
+          s += `<rect x="${cx - cw / 2 + 4}" y="${cy - 22}" width="3" height="44" fill="${C.steelEdge}"/>`;
+          s += T(cx + 2, cy + 5, blocked ? 'blocked' : calls[k], { size: 12, w: 700, fill: '#fff' });
+        }
+        if (!narrow) s += T(x0 + 6 * ((x1 - x0 - 10) / 12) + (x1 - x0 - 10) / 24, cy + 34, 'test author tried to search the project root', { size: 12, w: 700, fill: C.signal });
+      }
+      if (i === 1) {
+        stages.forEach((st, k) => {
+          const nw = (x1 - x0) / 4, x = narrow ? x0 + k * nw + 3 : sx(k) - span / 2 + 6, w = narrow ? nw - 6 : span - 12;
+          if (narrow) { s += `<rect x="${x}" y="${cy - 17}" width="${w}" height="34" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>` + T(x + w / 2, cy + 5, st === 'implement' ? 'impl.' : st, { size: 12, w: 700 }); return; }
+          s += `<rect x="${x}" y="${cy - 17}" width="${w}" height="34" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>`;
+          s += T(x + w / 2 - 8, cy + 5, st, { size: 12.5, w: 700 });
+          s += `<path d="M${x + w - 18} ${cy}l4 4l8-9" fill="none" stroke="currentColor" stroke-width="2.2"/>`;
+        });
+        if (!narrow) s += T(x0, cy + 36, 'scope diff · test lock · red check · suite run · security scan · report parse', { a: 'start', size: 12, mono: 1, fill: C.mute });
+      }
+      if (i === 2) {
+        const gs = narrow ? [[x0 + 22, 'Gate 1: spec'], [x0 + (x1 - x0) / 2 + 22, 'Gate 2: packet']] : [[sx(0) + span, 'Gate 1: spec'], [x1 - span * .4, 'Gate 2: packet']];
+        gs.forEach(([gx, t]) => {
+          const r = narrow ? 16 : 22;
+          s += `<path d="M${gx} ${cy - r}l${r} ${r}l-${r} ${r}l-${r}-${r}z" fill="${C.signal}"/>`;
+          s += narrow ? T(gx + r + 6, cy + 5, t, { a: 'start', size: 12.5, w: 800, fill: C.signal }) : T(gx - 30, cy + 5, t, { a: 'end', size: 13, w: 800, fill: C.signal });
+        });
+      }
+    });
+    return { svg: s, H: top + 3 * bh + 2 * gap + 6, W };
+  }
+
+  /* Brownfield adoption: /baseline turns observed behavior into a safety net, with the person deciding */
+  function baseline(W, id = 'bl') {
+    const narrow = W < 760, m = 16;
+    let s = defs(id);
+    const card = (x, y, w, h, t, sub, kind) => {
+      const f = kind === 'you' ? C.signal : kind === 'steel' ? C.steel : kind === 'panel' ? C.panel : 'none';
+      const ink = kind === 'you' || kind === 'steel' ? '#fff' : 'currentColor';
+      return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${f}" stroke="${kind ? 'none' : 'currentColor'}" stroke-width="2"/>${T(x + 14, y + 24, t, { a: 'start', size: 14, w: 800, fill: ink })}${sub ? T(x + 14, y + 43, sub, { a: 'start', size: 12.5, fill: ink, op: .85 }) : ''}`;
+    };
+    const outs = [['Intended', '[test, baseline] requirement', 'tests must PASS on today\'s code'], ['Accidental', 'Known quirks, not a requirement', 'never protected by a test'], ['Unknown', 'Open questions', 'parked until you decide']];
+    if (narrow) {
+      let y = 8; const w = W - 2 * m;
+      s += card(m, y, w, 56, 'Existing code', 'and its current tests'); y += 74;
+      s += card(m, y, w, 56, '/baseline reads it', 'lists behaviors with evidence', 'steel'); y += 74;
+      s += card(m, y, w, 56, 'You classify each one', 'one at a time', 'you'); y += 74;
+      outs.forEach(o => { s += card(m, y, w, 56, o[0] + ': ' + o[1], o[2], 'panel'); y += 64; });
+      s += card(m, y + 8, w, 56, 'Characterization tests, locked', 'the safety net for every later slice'); y += 72;
+      return { svg: s, H: y, W };
+    }
+    const H = 330, cw = (W - 2 * m - 3 * 34) / 4, X = i => m + i * (cw + 34);
+    s += card(X(0), 40, cw, 60, 'Existing code', 'and its current tests');
+    s += card(X(0), 130, cw, 60, 'Failing tests today', 'accepted once, by you', 'panel');
+    s += T(X(0) + 14, 218, 'pipeline/known_failures.json', { a: 'start', size: 12, mono: 1, fill: C.mute });
+    s += card(X(1), 85, cw, 60, '/baseline reads it', 'behaviors, with evidence', 'steel');
+    s += `<path d="M${X(0) + cw + 2} 70L${X(1) - 6} 108" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#${id}-a)"/>`;
+    s += `<path d="M${X(1) + cw + 2} 115L${X(2) - 6} 115" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#${id}-a)"/>`;
+    s += `<path d="M${X(2) + cw / 2} 40l40 75l-40 75l-40-75z" fill="${C.signal}"/>`;
+    s += T(X(2) + cw / 2, 112, 'You', { size: 15, w: 800, fill: '#fff' }) + T(X(2) + cw / 2, 130, 'classify', { size: 12.5, w: 700, fill: '#fff' });
+    s += T(X(2) + cw / 2, 214, 'one behavior at a time', { size: 12.5, w: 700, fill: C.signal });
+    outs.forEach((o, i) => {
+      const y = 22 + i * 66;
+      s += `<path d="M${X(2) + cw / 2 + 42} 115C${X(3) - 30} 115,${X(3) - 40} ${y + 28},${X(3) - 6} ${y + 28}" stroke="${C.signal}" stroke-width="2" fill="none" marker-end="url(#${id}-s)"/>`;
+      s += card(X(3), y, cw, 56, o[0], o[1], i === 0 ? 'steel' : 'panel');
+    });
+    s += `<rect x="${m}" y="${H - 72}" width="${W - 2 * m}" height="14" fill="url(#${id}-hz)"/>`;
+    s += T(m, H - 32, 'Intended behaviors become locked characterization tests: the safety net every later slice must keep green.', { a: 'start', size: 13.5, w: 700 });
+    return { svg: s, H, W };
+  }
+
+  window.FactoryDiagrams = { line, ladder, target, layers, baseline };
   window.mountDiagram = (el, name) => {
     const draw = () => { const W = Math.max(320, el.clientWidth); const d = window.FactoryDiagrams[name](W, name + Math.round(W)); el.innerHTML = `<svg viewBox="0 0 ${d.W} ${d.H}" width="${d.W}" height="${d.H}" role="img" aria-label="${el.dataset.label || ''}" font-family="var(--sans,sans-serif)">${d.svg}</svg>`; };
     const ro = new ResizeObserver(draw); ro.observe(el); draw();

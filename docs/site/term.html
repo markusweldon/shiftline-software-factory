@@ -4,8 +4,10 @@
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;background:transparent}
-body{width:1200px;height:720px;padding:18px;font-family:"JetBrains Mono",monospace;background:#e9eaec}
-.win{width:100%;height:100%;border-radius:14px;overflow:hidden;background:#0d1014;display:grid;grid-template-rows:auto 10px minmax(0,1fr);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+body{width:1200px;height:700px;font-family:"JetBrains Mono",monospace;background:#0d1014}
+.win{width:100%;height:100%;overflow:hidden;background:#0d1014;display:grid;grid-template-rows:auto 10px minmax(0,1fr) 46px}
+.cap{background:#ffc21a;color:#15171a;font:800 17px "Archivo",sans-serif;display:flex;align-items:center;gap:12px;padding:0 20px;font-stretch:112%}
+.cap b{background:#15171a;color:#ffc21a;font:700 12.5px "JetBrains Mono",monospace;padding:3px 8px;border-radius:4px}
 .bar{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#171b21;color:#c9ced6;font:600 14px "Archivo",sans-serif}
 .dots{display:flex;gap:7px}.dots i{width:12px;height:12px;border-radius:50%;background:#3a4049}.dots i:first-child{background:#ff4f1f}
 .bar .t{flex:1;text-align:center;letter-spacing:.01em}
@@ -48,6 +50,7 @@ body{width:1200px;height:720px;padding:18px;font-family:"JetBrains Mono",monospa
       <div class="foot">Every verdict is printed by pipeline.py. Agents are Claude Code subagents. Gates are opened by a person.</div>
     </div>
   </div>
+  <div class="cap" id="cap"></div>
 </div>
 <script>
 const ST=[['critic','Critic'],['spec_approval','Gate 1','gate'],['tests','Test author'],['implement','Implementer'],['review','Reviewer'],['final_approval','Gate 2','gate']];
@@ -62,6 +65,7 @@ window.render=(st)=>{
     return `<p class="ln ${l.k}">${h}${l.cur?'<span class="cur"></span>':''}</p>`;
   }).join('');
   document.getElementById('rail').innerHTML=ST.map(([k,n,g])=>{const s=st.rail[k]||'pending';return `<div class="st ${g||''} ${s}"><i></i><span>${n}</span><small>${s}</small></div>`}).join('<div style="height:8px"></div>');
+  document.getElementById('cap').innerHTML=st.cap?`<b>${esc(st.cap[0])}</b>${esc(st.cap[1])}`:'';
   const sum=document.getElementById('sum');sum.style.display=st.sum?'block':'none';if(st.sum)document.getElementById('sumt').textContent=st.sum;
 };
 </script>

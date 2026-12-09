@@ -726,6 +726,8 @@ def t_install():
     check("install leaves project README and source alone", (tgt / "README.md").read_text() == "mine\n" and (tgt / "src/app.py").read_text() == "x = 1\n")
     check("install copies agents, skills, scripts", (tgt / ".claude/agents/reviewer.md").exists() and (tgt / ".claude/skills/baseline/SKILL.md").exists()
           and (tgt / "pipeline/scripts/pipeline.py").exists() and (tgt / "pipeline/README.md").exists())
+    pr = (tgt / "pipeline/README.md").read_text() if (tgt / "pipeline/README.md").exists() else ""
+    check("install ships the text-only reference, no image links", pr.startswith("# Reference") and "<img" not in pr and "<picture" not in pr and "](docs/assets" not in pr)
     gi = (tgt / ".gitignore").read_text()
     check("install extends .gitignore", "dist/" in gi and "pipeline/runs/" in gi)
     check("install does not copy state or src and tests dirs", not (tgt / "pipeline/state.json").exists() and not (tgt / "tests").exists())

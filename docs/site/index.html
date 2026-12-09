@@ -97,7 +97,7 @@ footer{font-size:13.5px;color:var(--mute)}
         <div class="fg"><b>6</b><span>agent roles, 2 optional</span></div>
         <div class="fg sig"><b>2</b><span>human gates</span></div>
         <div class="fg"><b>3</b><span>enforcement layers</span></div>
-        <div class="fg"><b>149</b><span>self-test checks</span></div>
+        <div class="fg"><b>161</b><span>self-test checks, all passing</span></div>
       </div>
     </div>
     <figure class="diag" style="margin-inline:0">
@@ -113,7 +113,7 @@ footer{font-size:13.5px;color:var(--mute)}
 </header>
 
 <nav class="scroll" aria-label="Sections">
-  <a href="#demo">Watch it run</a><a href="#ladder">Where it sits</a><a href="#honest">How it stays honest</a><a href="#gaps">What to fix</a><a href="#target">The factory around it</a><a href="#field">State of the field</a><a href="#watch">Watch and read</a>
+  <a href="#demo">Watch it run</a><a href="#ladder">Where it sits</a><a href="#honest">How it stays honest</a><a href="#baseline">Existing code</a><a href="#gaps">What to fix</a><a href="#target">The factory around it</a><a href="#field">State of the field</a><a href="#watch">Watch and read</a>
 </nav>
 
 <section class="band" id="demo">
@@ -145,6 +145,7 @@ footer{font-size:13.5px;color:var(--mute)}
   <div class="wrap">
     <h2>Three layers keep each agent in its lane</h2>
     <p>No layer is enough alone, which is why there are three. The README is candid that the first two are friction, not a security boundary.</p>
+    <figure class="diag" style="margin-inline:0"><div id="d-layers" data-label="Three layers along one slice: hooks check every tool call, scripts check every stage, you open two gates."></div></figure>
     <div class="layers">
       <div class="layer h"><span class="n">Before each tool call</span><h3>Hooks</h3><p><code class="mono">role_guard</code> blocks writes outside a role's paths. <code class="mono">read_guard</code> keeps the test author out of <code>src/</code>. <code class="mono">gate_guard</code> lets an agent launch only while its stage is running.</p></div>
       <div class="layer s"><span class="n">After each stage</span><h3>Scripts</h3><p><code class="mono">pipeline.py</code> diffs every file against the role's globs, hash-locks tests, runs the red check and the suite itself, and parses <code class="mono">VERDICT</code> and <code class="mono">HIGH_FINDINGS</code> lines.</p></div>
@@ -153,10 +154,18 @@ footer{font-size:13.5px;color:var(--mute)}
   </div>
 </section>
 
+<section class="band" id="baseline">
+  <div class="wrap">
+    <h2>On existing code, bugs never become requirements</h2>
+    <p><code class="mono">/baseline</code> reads an area of the code and lists what it does, with evidence. You classify each behavior one at a time. Only the ones you call intended become characterization tests that must pass today and stay green after every later slice.</p>
+    <figure class="diag" style="margin-inline:0"><div id="d-baseline" data-label="Brownfield adoption: existing code, baseline reads it, you classify each behavior as intended, accidental or unknown; intended ones become locked characterization tests."></div></figure>
+  </div>
+</section>
+
 <section class="band" id="gaps" style="background:var(--panel)">
   <div class="wrap">
     <h2>Four gaps to close before anyone trusts it with real code</h2>
-    <p>Found by reading every file. The first three are easy for an agent with Bash to exploit by accident or on purpose. None are covered by the 149 self-test checks.</p>
+    <p>Found by reading every file. The first three are easy for an agent with Bash to exploit by accident or on purpose. None were covered by the original 148 self-test checks.</p>
     <div class="scroll">
     <table class="stack">
       <thead><tr><th>Gap</th><th>Where</th><th>Why it matters</th><th>Fix</th></tr></thead>
@@ -177,7 +186,7 @@ footer{font-size:13.5px;color:var(--mute)}
     <p>Derek's line becomes the lit lane. A trimmed copy runs dark for low-risk, reversible work. Both lanes feed one verification spine, and nothing ships on an agent's opinion.</p>
     <figure class="diag" style="margin-inline:0"><div id="d-target" data-label="Target factory: intake feeds a risk router; risky work takes the lit lane with two human gates, safe work takes the dark lane with auto-merge; both pass a verification spine of locked tests, hidden scenarios, Snyk scan, mutation score and CI before shipping; production signals return to intake."></div></figure>
     <div class="phases">
-      <div class="ph"><h3>Phase 1: harden the line</h3><ul><li>Tamper-evident state and runs</li><li>Locked test ids must all report</li><li>Snyk Code and Open Source scan as a script-decided stage</li><li>Per-run token and cost log</li></ul></div>
+      <div class="ph"><h3>Phase 1: harden the line</h3><ul><li>Tamper-evident state and runs</li><li>Locked test ids must all report</li><li><b>Built:</b> Snyk Code and Open Source scan gate, decided by script, 12 new checks</li><li>Per-run token and cost log</li></ul></div>
       <div class="ph"><h3>Phase 2: make it a team tool</h3><ul><li>Approvals as PR reviews</li><li>CI re-runs the verify and lock checks</li><li>Hidden scenario tests outside the repo</li><li>Mutation score in the packet</li></ul></div>
       <div class="ph"><h3>Phase 3: open a dark lane</h3><ul><li>Intake from issues and Snyk findings</li><li>Risk router with an audit trail</li><li>Auto-merge only when the spine passes</li><li>Failures feed new intake</li></ul></div>
     </div>
@@ -227,7 +236,7 @@ footer{font-size:13.5px;color:var(--mute)}
     ['video', "Coding Agents Don't Scale Themselves", 'Patrick Debois, Tessl.', 'https://www.youtube.com/watch?v=zCJtYuqwm7E'],
     ['video', 'Everything We Got Wrong About Research-Plan-Implement', 'Dex Horthy, AAIF Live.', 'https://www.youtube.com/watch?v=YwZR6tc7qYg'],
     ['read', 'Software Factories, Light and Dark', 'Addy Osmani. The best diagrams, including the verification funnel.', 'https://addyosmani.com/blog/software-factories/'],
-    ['read', 'StrongDM Software Factory', 'Hidden scenarios, satisfaction scores, digital twin universe.', 'https://factory.strongdm.ai/'],
+    ['read', 'StrongDM Software Factory', 'Hidden scenarios, satisfaction scores, a digital twin universe.', 'https://factory.strongdm.ai/'],
     ['read', 'The five levels', "Simon Willison's summary of Shapiro's ladder.", 'https://simonwillison.net/2026/Jan/28/the-five-levels/'],
     ['read', 'Spec-driven development tools', 'Birgitta Böckeler compares Kiro, Spec Kit and Tessl.', 'https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html'],
     ['paper', 'Beyond the Agent Harness', 'Boundary criteria for factory orchestration. Preprint.', 'https://arxiv.org/abs/2611.06946'],
@@ -235,7 +244,7 @@ footer{font-size:13.5px;color:var(--mute)}
   ];
   const e = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   document.getElementById('watch-list').innerHTML = W.map(w => `<li><a href="${e(w[3])}"><em>${e(w[0])}</em><b>${e(w[1])}</b><span>${e(w[2])}</span></a></li>`).join('');
-  [['d-line', 'line'], ['d-ladder', 'ladder'], ['d-target', 'target']].forEach(([id, n]) => { const el = document.getElementById(id); if (el && window.mountDiagram) window.mountDiagram(el, n); });
+  [['d-line', 'line'], ['d-ladder', 'ladder'], ['d-layers', 'layers'], ['d-baseline', 'baseline'], ['d-target', 'target']].forEach(([id, n]) => { const el = document.getElementById(id); if (el && window.mountDiagram) window.mountDiagram(el, n); });
 }
 </script>
 </body>

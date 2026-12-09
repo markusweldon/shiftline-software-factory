@@ -17,7 +17,7 @@ body{margin:0;font-family:var(--sans)}
 <script src="diagrams.js"></script>
 <script>
 const mk=(cls,name,W)=>{const d=document.createElement('div');d.className='box '+cls;d.id=name+'-'+(cls||'light');document.body.appendChild(d);const g=FactoryDiagrams[name](W-60,name+cls);d.innerHTML=`<svg viewBox="0 0 ${g.W} ${g.H}" font-family="Archivo, sans-serif">${g.svg}</svg>`;};
-for(const c of ['', 'dark']){mk(c,'line',1240);mk(c,'target',1240);mk(c,'ladder',1240);
+for(const c of ['', 'dark']){mk(c,'line',1240);mk(c,'target',1240);mk(c,'ladder',1240);mk(c,'layers',1240);mk(c,'baseline',1240);
  const b=document.createElement('div');b.className='box banner '+c;b.id='banner-'+(c||'light');
  // a mini conveyor: stations on a hazard belt, two orange gates
  const st=[['s',''],['s',''],['g',''],['s',''],['s',''],['s',''],['g','']];
