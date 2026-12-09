@@ -120,7 +120,7 @@ Then, by hand:
 
 1. `pipeline/config.json`: set `test_command`, `tests_dir`, `src_dir`. Set `require_baseline` to `true`. The command must write JUnit XML to `{junit}`. Most runners can (pytest `--junitxml`, jest-junit, Maven and Gradle by default).
 2. `pipeline/roles.json`: change the write globs to your layout. Monorepos and non-`src/` layouts need this. Per-slice extras go in the slice file instead.
-3. `python3 pipeline/selftest/run.py` to confirm the scaffold works in your Python.
+3. `python3 pipeline/selftest/run.py` to confirm Shiftline works in your Python.
 4. Commit everything so the slice diff starts clean.
 
 ### What changes for existing code

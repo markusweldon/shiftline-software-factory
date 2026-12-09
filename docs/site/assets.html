@@ -1,27 +1,28 @@
 <!DOCTYPE html><html><head><meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#ffffff;--ink:#15171a;--mute:#59626e;--panel:#f1f2f4;--steel:#2b3a4a;--steel-edge:#506276;--hazard:#ffc21a;--signal:#ff4f1f;--sans:"Archivo",sans-serif;--mono:"JetBrains Mono",monospace}
-.dark{--bg:#0d1117;--ink:#e6edf3;--mute:#9ba4af;--panel:#1c2026;--steel:#3a4d62;--steel-edge:#6b8199;--signal:#ff6a3d}
-body{margin:0;font-family:var(--sans)}
-.box{width:1240px;padding:28px 30px;background:var(--bg);color:var(--ink)}
+html,body{margin:0;background:transparent;font-family:"Space Grotesk",sans-serif}
+.box{width:1180px;margin:0 0 20px}
 .box svg{display:block;width:100%;height:auto}
-.banner{width:1280px;height:300px;padding:0;position:relative;overflow:hidden;display:grid;grid-template-columns:1.1fr 1fr;align-items:center}
-.banner .st{position:absolute;left:0;right:0;height:16px;background:repeating-linear-gradient(135deg,var(--hazard) 0 16px,var(--ink) 16px 32px)}
-.banner .st.t{top:0}.banner .st.b{bottom:0}
-.banner h1{margin:0;font-size:68px;line-height:.98;letter-spacing:-.025em;font-stretch:122%;font-weight:800}
-.banner p{margin:16px 0 0;font-size:20px;line-height:1.35;color:var(--mute);max-width:30ch}
-.banner .l{padding-left:56px}
-.banner .r{height:100%;position:relative}
+.hero{position:relative;width:1280px;height:360px;border-radius:18px;overflow:hidden;background:#07060D;color:#EDE9FE;margin-bottom:20px}
+.hero.social{width:1280px;height:640px}
+.hero .grid{position:absolute;inset:0;background-image:radial-gradient(#1A1630 1.2px,transparent 1.3px);background-size:24px 24px}
+.hero .glow{position:absolute;width:620px;height:620px;left:-160px;top:-260px;background:radial-gradient(closest-side,rgba(139,92,246,.35),transparent);filter:blur(10px)}
+.hero .glow2{position:absolute;width:520px;height:520px;right:-120px;bottom:-300px;background:radial-gradient(closest-side,rgba(34,211,238,.18),transparent)}
+.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.hero .copy{position:absolute;left:64px;top:50%;transform:translateY(-50%);max-width:560px}
+.hero .k{display:flex;align-items:center;gap:10px;font:700 13px "JetBrains Mono",monospace;letter-spacing:.18em;color:#8E86A8}
+.hero .k i{width:9px;height:9px;border-radius:50%;background:#A3E635;box-shadow:0 0 12px #A3E635}
+.hero h1{margin:14px 0 0;font-size:84px;line-height:.95;letter-spacing:-.035em;font-weight:700;background:linear-gradient(90deg,#EDE9FE 0%,#C4B5FD 55%,#22D3EE 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:16px 0 0;font-size:21px;line-height:1.35;color:#B8B0D4;max-width:28ch}
+.hero p b{color:#F472B6;font-weight:600}.hero p em{font-style:normal;color:#A3E635}
+.hero.social h1{font-size:120px}.hero.social p{font-size:28px}.hero.social .copy{left:80px}
+.hero .edge{position:absolute;inset:0;border-radius:18px;box-shadow:inset 0 0 0 1.5px #2A2445}
 </style></head><body>
 <script src="diagrams.js"></script>
 <script>
-const mk=(cls,name,W)=>{const d=document.createElement('div');d.className='box '+cls;d.id=name+'-'+(cls||'light');document.body.appendChild(d);const g=FactoryDiagrams[name](W-60,name+cls);d.innerHTML=`<svg viewBox="0 0 ${g.W} ${g.H}" font-family="Archivo, sans-serif">${g.svg}</svg>`;};
-for(const c of ['', 'dark']){mk(c,'line',1240);mk(c,'target',1240);mk(c,'ladder',1240);mk(c,'layers',1240);mk(c,'baseline',1240);
- const b=document.createElement('div');b.className='box banner '+c;b.id='banner-'+(c||'light');
- // a mini conveyor: stations on a hazard belt, two orange gates
- const st=[['s',''],['s',''],['g',''],['s',''],['s',''],['s',''],['g','']];
- let svg='',x=20;for(const [k] of st){svg+=k==='g'?`<path d="M${x+26} 86l26 26l-26 26l-26-26z" fill="var(--signal)"/>`:`<rect x="${x}" y="88" width="52" height="48" rx="6" fill="var(--steel)" stroke="var(--steel-edge)" stroke-width="2"/><rect x="${x}" y="88" width="52" height="20" rx="6" fill="#fff" opacity=".08"/>`;x+=74;}
- b.innerHTML=`<div class="st t"></div><div class="l"><h1>Software<br>Factory</h1><p>Specialist agents on a staged line. Scripts decide pass and fail. You open the gates.</p></div><div class="r"><svg viewBox="0 0 560 224" style="position:absolute;inset:0;width:100%;height:100%"><defs><pattern id="hz${c}" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="16" height="16" fill="var(--hazard)"/><rect width="8" height="16" fill="var(--ink)"/></pattern></defs><rect x="0" y="148" width="560" height="12" fill="url(#hz${c})"/>${svg}<circle cx="190" cy="154" r="9" fill="var(--signal)" stroke="var(--bg)" stroke-width="3"/></svg></div><div class="st b"></div>`;
- document.body.appendChild(b);}
+const F=FactoryDiagrams;
+for(const n of ['factory','line','layers','ladder','baseline']){const d=document.createElement('div');d.className='box';d.id=n;const g=F[n](1180,n);d.style.width=g.W+'px';d.innerHTML=`<svg viewBox="0 0 ${g.W} ${g.H}" font-family="'Space Grotesk',sans-serif">${g.svg}</svg>`;document.body.appendChild(d);}
+for(const [id,H] of [['banner',360],['social',640]]){const b=F.banner(1280,'bn'+id,H);const h=document.createElement('div');h.className='hero'+(id==='social'?' social':'');h.id=id;
+h.innerHTML=`<div class="grid"></div><div class="glow"></div><div class="glow2"></div><svg viewBox="0 0 1280 ${H}" font-family="'Space Grotesk',sans-serif">${b.svg}</svg><div class="copy"><div class="k"><i></i>THE AGENTIC SOFTWARE FACTORY</div><h1>Shiftline</h1><p>Lit where it matters, dark where it’s safe. <em>Scripts decide pass and fail.</em> <b>You open the gates.</b></p></div><div class="edge"></div>`;document.body.appendChild(h);}
 </script></body></html>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test. Copies the scaffold to a temp dir and simulates the agents by writing files directly.
+"""Self-test. Copies Shiftline to a temp dir and simulates the agents by writing files directly.
 Exercises the state machine, scope checks, test locking, baseline and new requirements, known failures,
 amend lists, per-slice paths, the optional impact and architect stages, git mode, the installer, and all hooks.
 Run: python3 pipeline/selftest/run.py

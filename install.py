@@ -71,7 +71,7 @@ def main():
     if not tgt.is_dir():
         sys.exit("target is not a directory: %s" % tgt)
     if tgt == HERE:
-        sys.exit("target is the scaffold itself")
+        sys.exit("target is Shiftline itself")
     copied, kept = [], []
     for r in plan_files():
         dst = tgt / r
