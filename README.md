@@ -3,6 +3,10 @@
 </p>
 
 <p align="center">
+  <a href="https://shiftline-software-factory.vercel.app"><img alt="Open the live playground" src="https://img.shields.io/badge/%E2%96%B6%20live%20playground-open-22D3EE?style=for-the-badge&labelColor=07060D"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/markusweldon/shiftline-software-factory/actions/workflows/selftest.yml"><img alt="Self-test" src="https://github.com/markusweldon/shiftline-software-factory/actions/workflows/selftest.yml/badge.svg?branch=main"></a>
   <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-8B5CF6?style=flat-square&labelColor=07060D">
   <img alt="Standard library only" src="https://img.shields.io/badge/deps-stdlib%20only-8B5CF6?style=flat-square&labelColor=07060D">
@@ -38,6 +42,8 @@ Most agentic factories differ in one thing: who checks the work. In Shiftline, t
 - **Risk decides how much you're involved.** Auth, payments, data and public APIs go through the lit lane and its two human gates. Low-risk work will skip the gates, never the checks.
 
 ## Try the playground
+
+**[Open the live playground →](https://shiftline-software-factory.vercel.app)**
 
 [`web/`](web/) is the **Shiftline Playground**, an interactive simulator of the factory that runs in your browser. Route a change by risk, run it down the lit or dark lane, open the gates yourself, and inject faults to see which guard catches each one. It also replays the real recorded run and generates `config.json` and `roles.json` for your project.
 
