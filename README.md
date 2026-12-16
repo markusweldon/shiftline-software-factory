@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/markusweldon/software-factory/actions/workflows/selftest.yml"><img alt="Self-test" src="https://github.com/markusweldon/software-factory/actions/workflows/selftest.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/markusweldon/shiftline-software-factory/actions/workflows/selftest.yml"><img alt="Self-test" src="https://github.com/markusweldon/shiftline-software-factory/actions/workflows/selftest.yml/badge.svg?branch=main"></a>
   <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-8B5CF6?style=flat-square&labelColor=07060D">
   <img alt="Standard library only" src="https://img.shields.io/badge/deps-stdlib%20only-8B5CF6?style=flat-square&labelColor=07060D">
   <img alt="Runs on Claude Code" src="https://img.shields.io/badge/runs%20on-Claude%20Code-F472B6?style=flat-square&labelColor=07060D">
