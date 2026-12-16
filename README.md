@@ -12,6 +12,7 @@
 
 <p align="center">
   <a href="#the-factory-floor"><b>Factory floor</b></a> &nbsp;·&nbsp;
+  <a href="#try-the-playground"><b>Playground</b></a> &nbsp;·&nbsp;
   <a href="#see-it-run"><b>See it run</b></a> &nbsp;·&nbsp;
   <a href="#the-lit-lane"><b>Lit lane</b></a> &nbsp;·&nbsp;
   <a href="#quickstart"><b>Quickstart</b></a> &nbsp;·&nbsp;
@@ -35,6 +36,16 @@ Most agentic factories differ in one thing: who checks the work. In Shiftline, t
 - **Agents don't grade themselves.** A script checks each stage before the next may start. An agent saying "done" never counts.
 - **Tests come first, then lock.** Tests are written from the spec alone, must fail before any code exists, then are locked by hash.
 - **Risk decides how much you're involved.** Auth, payments, data and public APIs go through the lit lane and its two human gates. Low-risk work will skip the gates, never the checks.
+
+## Try the playground
+
+[`web/`](web/) is the **Shiftline Playground**, an interactive simulator of the factory that runs in your browser. Route a change by risk, run it down the lit or dark lane, open the gates yourself, and inject faults to see which guard catches each one. It also replays the real recorded run and generates `config.json` and `roles.json` for your project.
+
+```bash
+cd web && npm install && npm run dev
+```
+
+It is a static Vite + React site, so it deploys on Vercel with the root directory set to `web`.
 
 ## See it run
 
